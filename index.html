@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#4f8ef7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GEM籌碼">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>GEM 籌碼分析工具</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --accent: #4f8ef7;
+    --accent2: #7c5af7;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --text: #e8eaf0;
+    --text2: #8890a8;
+    --text3: #4a5068;
+  }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem;
+  }
+
+  .container { width: 100%; max-width: 520px; }
+  .header { margin-bottom: 2.5rem; }
+
+  .badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    background: rgba(79,142,247,0.1);
+    border: 1px solid rgba(79,142,247,0.25);
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+
+  h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .input-section { margin-bottom: 1.5rem; }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 13px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.08em;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,142,247,0.15);
+  }
+
+  input[type="text"]::placeholder { color: var(--text3); font-weight: 400; font-size: 16px; }
+
+  .size-toggle {
+    display: flex;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 9px 8px;
+    border: none;
+    border-radius: 7px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+    background: transparent;
+    color: var(--text2);
+    line-height: 1.4;
+  }
+
+  .toggle-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+  .toggle-btn.large.active { color: var(--accent); }
+  .toggle-btn.small.active { color: var(--green); }
+  .toggle-btn.auto.active { color: var(--amber); }
+
+  .tabs-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .pages-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.5rem; }
+
+  .page-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: border-color 0.2s, opacity 0.2s;
+  }
+
+  .page-item.disabled { opacity: 0.3; }
+  .page-item.active { border-color: var(--border2); }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-blue { background: var(--accent); }
+  .dot-green { background: var(--green); }
+  .dot-amber { background: var(--amber); }
+
+  .page-name { font-size: 14px; font-weight: 500; flex: 1; }
+  .page-desc { font-size: 12px; color: var(--text2); }
+
+  /* 手機模式：改為逐頁開啟按鈕群組 */
+  .btn-open {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+
+  .btn-open:active { opacity: 0.85; transform: scale(0.98); }
+  .btn-open:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-group { display: flex; flex-direction: column; gap: 8px; }
+
+  .btn-single {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface2);
+    color: var(--text);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-single:active { background: var(--surface); }
+  .btn-single .dot { flex-shrink: 0; }
+
+  .history-section { margin-top: 1rem; }
+
+  .history-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .history-list { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .history-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    color: var(--text2);
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .history-chip:hover, .history-chip:active { border-color: var(--accent); color: var(--accent); }
+
+  .tip {
+    margin-top: 1.25rem;
+    padding: 12px 14px;
+    background: rgba(251,191,36,0.06);
+    border: 1px solid rgba(251,191,36,0.15);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--amber);
+    line-height: 1.6;
+  }
+
+  .tip strong { font-weight: 700; }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 1rem;
+    padding: 10px 14px;
+    background: rgba(52,211,153,0.06);
+    border: 1px solid rgba(52,211,153,0.15);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--green);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .status-bar.show { opacity: 1; }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 1.5s ease-in-out infinite; }
+
+  /* 手機判斷 */
+  .desktop-only { display: block; }
+  .mobile-only { display: none; }
+
+  @media (max-width: 600px), (pointer: coarse) {
+    .desktop-only { display: none; }
+    .mobile-only { display: flex; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="badge">GEM 戰情室</div>
+    <h1>籌碼分析<br><span>一鍵開分頁</span></h1>
+    <p class="subtitle">輸入股號，自動開啟對應的 Goodinfo 籌碼頁面</p>
+  </div>
+
+  <div class="card">
+    <div class="input-section">
+      <label>股票代號</label>
+      <input type="text" id="stockCode" placeholder="例：2330" maxlength="6"
+        inputmode="numeric"
+        oninput="onCodeInput(this.value)"
+        onkeydown="if(event.key==='Enter') openTabs()">
+    </div>
+
+    <div class="tabs-label">股本類型 → 主力監控對象</div>
+    <div class="size-toggle">
+      <button class="toggle-btn large active" onclick="setMode('large')">大型股<br><span style="font-size:11px;font-weight:400;color:var(--text3)">外資主導</span></button>
+      <button class="toggle-btn small" onclick="setMode('small')">中小型股<br><span style="font-size:11px;font-weight:400;color:var(--text3)">投信主導</span></button>
+      <button class="toggle-btn auto" onclick="setMode('auto')">全開<br><span style="font-size:11px;font-weight:400;color:var(--text3)">我自己判斷</span></button>
+    </div>
+
+    <div class="tabs-label">將開啟的分頁</div>
+    <div class="pages-grid" id="pagesGrid">
+      <div class="page-item active" id="row-foreign">
+        <div class="dot dot-blue"></div>
+        <div class="page-name">外資買賣超</div>
+        <div class="page-desc">近60日歷史</div>
+      </div>
+      <div class="page-item disabled" id="row-trust">
+        <div class="dot dot-green"></div>
+        <div class="page-name">投信買賣超</div>
+        <div class="page-desc">近60日歷史</div>
+      </div>
+      <div class="page-item active" id="row-margin">
+        <div class="dot dot-amber"></div>
+        <div class="page-name">融資融券</div>
+        <div class="page-desc">近60日歷史</div>
+      </div>
+    </div>
+
+    <!-- 桌機：一鍵全開 -->
+    <button class="btn-open desktop-only" id="openBtn" onclick="openTabs()" disabled>
+      輸入股號後開啟分頁
+    </button>
+
+    <!-- 手機：逐頁開啟 -->
+    <div class="btn-group mobile-only" id="mobileButtons" style="flex-direction:column;gap:8px;">
+      <button class="btn-single" id="btn-foreign" onclick="openSingle('foreign')" disabled>
+        <div class="dot dot-blue"></div>開啟外資買賣超
+      </button>
+      <button class="btn-single" id="btn-trust" onclick="openSingle('trust')" disabled style="display:none">
+        <div class="dot dot-green"></div>開啟投信買賣超
+      </button>
+      <button class="btn-single" id="btn-margin" onclick="openSingle('margin')" disabled>
+        <div class="dot dot-amber"></div>開啟融資融券
+      </button>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+      <div class="pulse-dot"></div>
+      <span id="statusText"></span>
+    </div>
+  </div>
+
+  <div class="card history-section" id="historySection" style="display:none">
+    <div class="history-label">最近查詢</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <div class="tip">
+    <strong>季底作帳提醒：</strong>每年 3、6、9、12 月底前後兩週，投信買超數字可信度下降。此期間請優先參考更早之前的建倉斜率。
+  </div>
+</div>
+
+<script>
+let mode = 'large';
+const history = JSON.parse(localStorage.getItem('gemHistory') || '[]');
+
+const urls = {
+  foreign: code => `https://goodinfo.tw/tw/ShowBuySaleChart.asp?STOCK_ID=${code}&CHT_CAT=DATE&PRICE_ADJ=F&SHEET=%E5%A4%96%E8%B3%87%E8%B2%B7%E8%B3%A3%E5%BC%B5%E6%95%B8`,
+  trust:   code => `https://goodinfo.tw/tw/ShowBuySaleChart.asp?STOCK_ID=${code}&CHT_CAT=DATE&PRICE_ADJ=F&SHEET=%E6%8A%95%E4%BF%A1%E8%B2%B7%E8%B3%A3%E5%BC%B5%E6%95%B8`,
+  margin:  code => `https://goodinfo.tw/tw/ShowMarginChart.asp?STOCK_ID=${code}&CHT_CAT=DATE&PRICE_ADJ=F`
+};
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.toggle-btn.${m}`).classList.add('active');
+
+  const foreign = document.getElementById('row-foreign');
+  const trust   = document.getElementById('row-trust');
+  const btnTrust = document.getElementById('btn-trust');
+
+  if (m === 'large') {
+    foreign.classList.add('active'); foreign.classList.remove('disabled');
+    trust.classList.remove('active'); trust.classList.add('disabled');
+    if (btnTrust) btnTrust.style.display = 'none';
+  } else if (m === 'small') {
+    trust.classList.add('active'); trust.classList.remove('disabled');
+    foreign.classList.remove('active'); foreign.classList.add('disabled');
+    if (btnTrust) btnTrust.style.display = 'flex';
+  } else {
+    foreign.classList.add('active'); foreign.classList.remove('disabled');
+    trust.classList.add('active'); trust.classList.remove('disabled');
+    if (btnTrust) btnTrust.style.display = 'flex';
+  }
+  updateButtons();
+}
+
+function onCodeInput(val) {
+  const clean = val.replace(/\D/g, '');
+  document.getElementById('stockCode').value = clean;
+  updateButtons();
+  document.getElementById('statusBar').classList.remove('show');
+}
+
+function updateButtons() {
+  const code = document.getElementById('stockCode').value;
+  const ready = code.length >= 4;
+  const btn = document.getElementById('openBtn');
+  if (btn) {
+    btn.disabled = !ready;
+    btn.textContent = ready ? `開啟 ${code} 的籌碼分頁` : '輸入股號後開啟分頁';
+  }
+  ['foreign','trust','margin'].forEach(k => {
+    const b = document.getElementById('btn-'+k);
+    if (b) b.disabled = !ready;
+  });
+}
+
+function openTabs() {
+  const code = document.getElementById('stockCode').value.trim();
+  if (code.length < 4) return;
+  const toOpen = [];
+  if (mode === 'large' || mode === 'auto') toOpen.push(urls.foreign(code));
+  if (mode === 'small' || mode === 'auto') toOpen.push(urls.trust(code));
+  toOpen.push(urls.margin(code));
+  toOpen.forEach((url, i) => setTimeout(() => window.open(url, '_blank'), i * 120));
+  saveHistory(code);
+  showStatus(`已開啟 ${code} 的籌碼分頁（共 ${toOpen.length} 頁）`);
+}
+
+function openSingle(key) {
+  const code = document.getElementById('stockCode').value.trim();
+  if (code.length < 4) return;
+  window.open(urls[key](code), '_blank');
+  saveHistory(code);
+  const names = { foreign:'外資買賣超', trust:'投信買賣超', margin:'融資融券' };
+  showStatus(`已開啟 ${code} ${names[key]}`);
+}
+
+function showStatus(msg) {
+  const bar = document.getElementById('statusBar');
+  document.getElementById('statusText').textContent = msg;
+  bar.classList.add('show');
+  setTimeout(() => bar.classList.remove('show'), 4000);
+}
+
+function saveHistory(code) {
+  const idx = history.indexOf(code);
+  if (idx > -1) history.splice(idx, 1);
+  history.unshift(code);
+  if (history.length > 8) history.pop();
+  localStorage.setItem('gemHistory', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const section = document.getElementById('historySection');
+  const list = document.getElementById('historyList');
+  if (history.length === 0) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  list.innerHTML = history.map(c =>
+    `<div class="history-chip" onclick="loadCode('${c}')">${c}</div>`
+  ).join('');
+}
+
+function loadCode(code) {
+  document.getElementById('stockCode').value = code;
+  onCodeInput(code);
+}
+
+// PWA Service Worker 註冊
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/gem-chips/sw.js').catch(() => {});
+}
+
+renderHistory();
+</script>
+</body>
+</html>

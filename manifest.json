@@ -1,0 +1,18 @@
+{
+  "name": "GEM 籌碼分析工具",
+  "short_name": "GEM籌碼",
+  "description": "台股籌碼分析一鍵開分頁工具",
+  "start_url": "/gem-chips/",
+  "display": "standalone",
+  "background_color": "#0d0f14",
+  "theme_color": "#4f8ef7",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
